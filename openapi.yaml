@@ -6,55 +6,61 @@ info:
     Mock HTTP service backing the iOS client's Sign-In and Accounts
     Overview screens. One hard-coded customer, no database, no identity
     provider.
+
+
+    NOTE (MBQDM04-15, flagged — not resolved by this PR): the schemas
+    below use the field names pinned by the Acme Bank brief §5.1/§5.2
+    (`Customer.phoneNumber`, `Account.name`, `Account.maskedNumber`,
+    `Account.availableBalance`, `Account.currencyCode`, and `Account.type`
+    as the uppercase enum `CHEQUING`/`SAVINGS`/`CREDIT`/`INVESTMENT`). The
+    CURRENT implementation in `src/fixtures.js` / `src/routes` instead
+    returns `Customer.phone` (not `phoneNumber`), `Account.nickname` (not
+    `name`), lowercase/mismatched `Account.type` values
+    (`chequing`/`savings`/`creditCard`/`investment`), and has no
+    `maskedNumber`, `availableBalance`, or `currencyCode` fields at all.
+    This document describes the pinned contract per the brief, not
+    today's response bytes — see the PR description for the full
+    comparison; reconciling which side is right is a human/product call,
+    not something this PR resolves unilaterally.
 servers:
   - url: http://localhost:3000
 paths:
   /api/login:
     post:
+      operationId: loginCustomer
       summary: Sign in the single demo customer
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [username, password]
-              properties:
-                username:
-                  type: string
-                password:
-                  type: string
+              $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
           description: Successful login
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  token:
-                    type: string
-                    example: mock-token-cust-1002
-                  customerId:
-                    type: string
-                    example: cust-1002
-                  firstName:
-                    type: string
-                    example: Bankuser
+                $ref: "#/components/schemas/LoginResponse"
         "400":
           description: Missing username or password
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: Username and password are required.
         "401":
           description: Incorrect username or password
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: Incorrect username or password.
   /api/home:
     get:
+      operationId: getHome
       summary: Everything the Landing screen shows
       security:
         - bearerAuth: []
@@ -64,46 +70,66 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  customer:
-                    $ref: "#/components/schemas/Customer"
-                  accounts:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Account"
-                  recentTransactions:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/Transaction"
+                $ref: "#/components/schemas/HomeResponse"
         "401":
           description: Missing, malformed, or unknown token
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error: Unauthorized
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
+      bearerFormat: JWT
   schemas:
-    Error:
+    LoginRequest:
       type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: bankuser.one@acmebank.com
+        password:
+          type: string
+          example: Password123
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          example: mock-token-cust-1002
+        customerId:
+          type: string
+          example: cust-1002
+        firstName:
+          type: string
+          example: Bankuser
+    ErrorResponse:
+      type: object
+      required: [error]
       properties:
         error:
           type: string
+          example: Incorrect username or password.
     Customer:
       type: object
       properties:
         customerId:
           type: string
+          example: cust-1002
         firstName:
           type: string
+          example: Bankuser
         lastName:
           type: string
-        phone:
+          example: One
+        phoneNumber:
           type: string
+          example: "+1-647-555-0198"
         authProvider:
           type: string
           example: Okta
@@ -112,23 +138,53 @@ components:
       properties:
         accountId:
           type: string
-        nickname:
+          example: acct-11
+        name:
           type: string
+          example: Everyday Chequing
         type:
           type: string
+          enum: [CHEQUING, SAVINGS, CREDIT, INVESTMENT]
+          example: CHEQUING
+        maskedNumber:
+          type: string
+          example: "•••• 4321"
         balance:
           type: number
+          example: 2543.17
+        availableBalance:
+          type: number
+          example: 2443.17
+        currencyCode:
+          type: string
+          example: CAD
     Transaction:
       type: object
       properties:
         transactionId:
           type: string
-        accountId:
-          type: string
+          example: txn-105
         description:
           type: string
+          example: Grocery Mart
         amount:
           type: number
+          example: -84.21
         postedDate:
           type: string
+          format: date
           description: Date-only, yyyy-MM-dd. Not a timestamp.
+          example: "2024-05-18"
+    HomeResponse:
+      type: object
+      properties:
+        customer:
+          $ref: "#/components/schemas/Customer"
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Account"
+        recentTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
