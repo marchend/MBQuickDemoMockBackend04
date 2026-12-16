@@ -39,6 +39,11 @@ paths:
     post:
       operationId: loginCustomer
       summary: Sign in the single demo customer
+      # Deliberately public: this is the endpoint that ISSUES the bearer
+      # token, so a caller cannot already hold one. The empty array is the
+      # explicit "no security" declaration OpenAPI defines (and the only way
+      # to say it, now that there is no document-level `security` default).
+      security: []
       requestBody:
         required: true
         content:

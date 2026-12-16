@@ -30,8 +30,42 @@ describe("openapi.yaml", () => {
     expect(validateDocument(spec)).toEqual([]);
   });
 
+  it("fails validation if an operation drops its security declaration", () => {
+    // Proof the local gate now catches what the CI linter catches: this is the
+    // exact shape that made `security-defined` exit 1 before this change.
+    const withoutSecurity = JSON.parse(JSON.stringify(spec));
+    delete withoutSecurity.paths["/api/login"].post.security;
+
+    expect(validateDocument(withoutSecurity)).toEqual([
+      expect.stringContaining("POST /api/login: no security defined"),
+    ]);
+  });
+
   it("documents both routes the app calls", () => {
     expect(Object.keys(spec.paths)).toEqual(expect.arrayContaining(["/api/login", "/api/home"]));
+  });
+
+  it("declares security on every operation, as Redocly's security-defined rule requires", () => {
+    // The linter accepts an operation-level OR a root-level declaration; this
+    // document has no root default, so each operation must carry its own.
+    const methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
+    for (const [route, pathItem] of Object.entries(spec.paths)) {
+      for (const method of methods) {
+        if (!pathItem[method]) continue;
+        expect({ route, method, security: pathItem[method].security }).toEqual({
+          route,
+          method,
+          security: expect.any(Array),
+        });
+      }
+    }
+  });
+
+  it("leaves /api/login public and keeps /api/home behind bearerAuth", () => {
+    // `[]` is the explicit "public" declaration: login is what ISSUES the
+    // token, so requiring one here would be unsatisfiable.
+    expect(spec.paths["/api/login"].post.security).toEqual([]);
+    expect(spec.paths["/api/home"].get.security).toEqual([{ bearerAuth: [] }]);
   });
 
   it("describes the bearer token without claiming a format it does not have", () => {

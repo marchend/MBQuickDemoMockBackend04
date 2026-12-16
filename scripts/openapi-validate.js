@@ -7,9 +7,11 @@
 //
 //   1. validateDocument() — the document itself is a well-formed OpenAPI 3.0
 //      file: it parses, declares 3.0.x, carries info/paths, every operation has
-//      a unique operationId and described responses, every `$ref` resolves, and
-//      every `required` entry names a property the schema actually declares.
-//      A syntactically broken spec can no longer merge green.
+//      a unique operationId, described responses and a security declaration
+//      (explicitly `[]` when public, matching Redocly's `security-defined`
+//      rule), every `$ref` resolves, and every `required` entry names a
+//      property the schema actually declares. A spec the CI linter rejects can
+//      no longer pass the local gates.
 //
 //   2. describeDrift() — a live response body is checked against a schema from
 //      this document, so spec-vs-implementation divergence is a visible,
@@ -106,8 +108,22 @@ function validateDocument(spec) {
         }
       }
 
-      for (const securityRequirement of operation.security || []) {
-        for (const schemeName of Object.keys(securityRequirement)) {
+      // Redocly's default `recommended` ruleset fails the build on
+      // `security-defined`: "Every operation should have security defined on
+      // it or on the root level." An operation that is genuinely public must
+      // say so with an explicit `security: []` rather than by omission, so
+      // "public" is a decision in the document instead of an oversight.
+      const declaresSecurity = Object.prototype.hasOwnProperty.call(operation, "security");
+      if (!declaresSecurity && !Array.isArray(spec.security)) {
+        problems.push(
+          `${where}: no security defined on the operation or at the root (use "security: []" if the operation is deliberately public)`
+        );
+      } else if (declaresSecurity && !Array.isArray(operation.security)) {
+        problems.push(`${where}: security must be an array of requirement objects (use "security: []" if the operation is deliberately public)`);
+      }
+
+      for (const securityRequirement of Array.isArray(operation.security) ? operation.security : []) {
+        for (const schemeName of Object.keys(securityRequirement || {})) {
           if (!((spec.components || {}).securitySchemes || {})[schemeName]) {
             problems.push(`${where}: security scheme "${schemeName}" is not defined in components.securitySchemes`);
           }
