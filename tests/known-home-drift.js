@@ -1,4 +1,4 @@
-// tests/known-home-drift.js \u2014 the ONE copy of the pinned
+// tests/known-home-drift.js — the ONE copy of the pinned
 // spec-vs-implementation divergence for GET /api/home.
 //
 // The divergence flagged in openapi.yaml's NOTE and tracked by MBQDM04-15,
@@ -6,9 +6,9 @@
 // moment either side moves, which is the point. Reconciling the two is a
 // product call, NOT something a test decides.
 //
-// Two suites assert against this list \u2014 tests/openapi-contract.test.js (the
+// Two suites assert against this list — tests/openapi-contract.test.js (the
 // contract gate) and tests/home.test.js (so the route suite's own "conforms to
-// \u00a75.2" claim is bounded by the same gate). It lives here rather than being
+// §5.2" claim is bounded by the same gate). It lives here rather than being
 // copied into both so the two can never disagree about what today's drift is.
 // Not named *.test.js, so jest does not collect it as a suite.
 const KNOWN_HOME_DRIFT = [

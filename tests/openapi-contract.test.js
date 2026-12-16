@@ -1,7 +1,7 @@
 const request = require("supertest");
 const app = require("../src/app");
 const { loadSpec, validateDocument, describeDrift, schemaFor } = require("../scripts/openapi-validate");
-// One shared copy of the MBQDM04-15 drift list \u2014 tests/home.test.js asserts
+// One shared copy of the MBQDM04-15 drift list — tests/home.test.js asserts
 // against the same constant, so the two suites cannot disagree about it.
 const { KNOWN_HOME_DRIFT } = require("./known-home-drift");
 
