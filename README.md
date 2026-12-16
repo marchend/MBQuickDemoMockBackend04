@@ -36,8 +36,28 @@ without calling `listen()`).
 ## Contract
 
 `openapi.yaml` at the repo root is the authoritative API contract for
-both endpoints. CI lints it on every PR so it can't drift from the
-implementation.
+both endpoints.
+
+```bash
+npm run validate
+```
+
+`npm run validate` structurally checks the document as OpenAPI 3.0
+(version, operationIds, `$ref` resolution, `required` entries naming
+declared properties). The same check also runs inside the jest suite
+(`tests/openapi-contract.test.js`), so `npm test` — the command CI runs —
+goes red on a broken spec; a syntactically broken document can no longer
+merge green.
+
+That suite additionally validates the live `/api/login` and `/api/home`
+response bodies against these schemas and pins the known
+spec-vs-implementation divergence (see the NOTE in `openapi.yaml`,
+tracked by MBQDM04-15). Fixing — or widening — either side changes the
+drift list and fails the build, so the divergence stays visible instead
+of silent.
+
+`package-lock.json` is committed so `npm ci` in CI installs the exact
+dev tree (jest, supertest, js-yaml) these checks run against.
 
 ## Fixture data
 
