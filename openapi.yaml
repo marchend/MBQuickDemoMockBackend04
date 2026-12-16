@@ -18,10 +18,20 @@ info:
     `name`), lowercase/mismatched `Account.type` values
     (`chequing`/`savings`/`creditCard`/`investment`), and has no
     `maskedNumber`, `availableBalance`, or `currencyCode` fields at all.
+    The implementation also returns `Transaction.accountId`, which the
+    brief's §5.2 field list omits and this document therefore does not
+    describe — it belongs on the reconciliation list too.
     This document describes the pinned contract per the brief, not
     today's response bytes — see the PR description for the full
     comparison; reconciling which side is right is a human/product call,
     not something this PR resolves unilaterally.
+
+
+    The divergence is no longer invisible: `tests/openapi-contract.test.js`
+    validates the live `/api/login` and `/api/home` response bodies against
+    these schemas and asserts the drift set matches the pinned list above,
+    so fixing (or widening) either side turns the build red instead of
+    passing silently. `npm run validate` checks this document itself.
 servers:
   - url: http://localhost:3000
 paths:
@@ -84,7 +94,11 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      bearerFormat: JWT
+      description: >
+        The mock issues one fixed, opaque token (`mock-token-cust-1002`) and
+        compares the bearer value to it with an exact string match. It is not
+        a JWT — there are no claims to decode and no expiry to check, so
+        `bearerFormat` is deliberately omitted.
   schemas:
     LoginRequest:
       type: object
@@ -98,6 +112,7 @@ components:
           example: Password123
     LoginResponse:
       type: object
+      required: [token, customerId, firstName]
       properties:
         token:
           type: string
@@ -117,6 +132,7 @@ components:
           example: Incorrect username or password.
     Customer:
       type: object
+      required: [customerId, firstName, lastName, phoneNumber, authProvider]
       properties:
         customerId:
           type: string
@@ -135,6 +151,16 @@ components:
           example: Okta
     Account:
       type: object
+      required:
+        [
+          accountId,
+          name,
+          type,
+          maskedNumber,
+          balance,
+          availableBalance,
+          currencyCode,
+        ]
       properties:
         accountId:
           type: string
@@ -160,6 +186,7 @@ components:
           example: CAD
     Transaction:
       type: object
+      required: [transactionId, description, amount, postedDate]
       properties:
         transactionId:
           type: string
@@ -177,6 +204,7 @@ components:
           example: "2024-05-18"
     HomeResponse:
       type: object
+      required: [customer, accounts, recentTransactions]
       properties:
         customer:
           $ref: "#/components/schemas/Customer"
