@@ -59,7 +59,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/LoginResponse"
         "400":
-          description: Missing username or password
+          description: >
+            Missing username or password, or a request body that is not
+            valid JSON. Both answer with the ErrorResponse shape; a
+            malformed body is reported as
+            `Request body must be valid JSON.`
           content:
             application/json:
               schema:
