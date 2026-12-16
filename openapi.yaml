@@ -43,6 +43,7 @@ paths:
       # token, so a caller cannot already hold one. The empty array is the
       # explicit "no security" declaration OpenAPI defines (and the only way
       # to say it, now that there is no document-level `security` default).
+      # It also satisfies Redocly's error-severity `security-defined` rule.
       security: []
       requestBody:
         required: true
