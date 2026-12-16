@@ -33,6 +33,17 @@ npm test
 Jest + supertest drive the Express app in-process (the app is exported
 without calling `listen()`).
 
+`tests/login.test.js` pins the brief's §5.1 sign-in rules against the
+already-implemented `src/routes/login.js`: username trimmed and
+case-folded, password compared exactly, one non-leaking 401 message for
+both an unknown user and a bad password, a whitespace-only username
+answered as 401 (the fields were supplied, so it is an unknown
+credential, not a malformed request), and a malformed JSON body answered
+with the `{ "error": ... }` shape rather than Express's default HTML
+error page. It also swaps `src/fixtures.js` under the router to prove
+the 200 body is read from the fixtures rather than hard-coded — §6's
+"never returns a literal response body".
+
 ## Contract
 
 `openapi.yaml` at the repo root is the authoritative API contract for
