@@ -19,4 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 'lts/*'
-      - run: npx --yes @redocly/cli lint openapi.yaml
+      # Pin the major: an unpinned `npx --yes` floats to the newest CLI
+      # major, so a future release could redden this job on an unchanged
+      # spec. Minor/patch updates still come through.
+      - run: npx --yes '@redocly/cli@^2' lint openapi.yaml

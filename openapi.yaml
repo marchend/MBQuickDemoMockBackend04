@@ -12,6 +12,11 @@ paths:
   /api/login:
     post:
       summary: Sign in the single demo customer
+      # Public by design: this is the endpoint that issues the token, so
+      # it cannot itself require one. The empty array is OpenAPI's explicit
+      # "no authentication required" declaration (it also satisfies
+      # Redocly's error-severity `security-defined` rule).
+      security: []
       requestBody:
         required: true
         content:
