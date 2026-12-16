@@ -33,10 +33,88 @@ describe("POST /api/login", () => {
     expect(res.body).toEqual({ error: "Incorrect username or password." });
   });
 
-  it("returns 400 when username or password is missing", async () => {
-    const res = await request(app).post("/api/login").send({ username: "" });
+  it("rejects a password that only differs by case (password comparison is case-sensitive)", async () => {
+    const res = await request(app)
+      .post("/api/login")
+      .send({ username: "bankuser.one@acmebank.com", password: "password123" });
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: "Incorrect username or password." });
+  });
+
+  it("rejects a correct password padded with whitespace (password is not trimmed)", async () => {
+    const res = await request(app)
+      .post("/api/login")
+      .send({ username: "bankuser.one@acmebank.com", password: " Password123 " });
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: "Incorrect username or password." });
+  });
+
+  it("returns 401 for an unknown username, with the same non-leaking message", async () => {
+    const res = await request(app)
+      .post("/api/login")
+      .send({ username: "nobody@acmebank.com", password: "Password123" });
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: "Incorrect username or password." });
+  });
+
+  it("returns 400 when username is missing entirely", async () => {
+    const res = await request(app).post("/api/login").send({ password: "Password123" });
 
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: "Username and password are required." });
+  });
+
+  it("returns 400 when password is missing entirely", async () => {
+    const res = await request(app)
+      .post("/api/login")
+      .send({ username: "bankuser.one@acmebank.com" });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Username and password are required." });
+  });
+
+  it("returns 400 when username is an empty string", async () => {
+    const res = await request(app)
+      .post("/api/login")
+      .send({ username: "", password: "Password123" });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Username and password are required." });
+  });
+
+  it("returns 400 when password is an empty string", async () => {
+    const res = await request(app)
+      .post("/api/login")
+      .send({ username: "bankuser.one@acmebank.com", password: "" });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Username and password are required." });
+  });
+
+  it("returns 400 for an empty body", async () => {
+    const res = await request(app).post("/api/login").send({});
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Username and password are required." });
+  });
+
+  it("returns 400 for an absent body", async () => {
+    const res = await request(app)
+      .post("/api/login")
+      .set("Content-Type", "application/json");
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Username and password are required." });
+  });
+
+  it("sets Content-Type to application/json on success", async () => {
+    const res = await request(app)
+      .post("/api/login")
+      .send({ username: "bankuser.one@acmebank.com", password: "Password123" });
+
+    expect(res.headers["content-type"]).toMatch(/application\/json/);
   });
 });
