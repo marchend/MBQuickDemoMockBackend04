@@ -67,6 +67,14 @@ tracked by MBQDM04-15). Fixing — or widening — either side changes the
 drift list and fails the build, so the divergence stays visible instead
 of silent.
 
+Concretely, the `GET /api/home` 200 body does **not** yet match §5.2 on
+key names: `src/fixtures.js` sends `customer.phone` where §5.2 requires
+`phoneNumber`, and accounts send `nickname` + a lowercase `type` while
+omitting `maskedNumber`/`availableBalance`/`currencyCode`. Reconciling
+them is a product call under MBQDM04-15, not a test-level decision; the
+pinned list in `tests/known-home-drift.js` is what both suites assert
+against so the shortfall cannot be mistaken for conformance.
+
 `package-lock.json` is committed so `npm ci` in CI installs the exact
 dev tree (jest, supertest, js-yaml) these checks run against.
 
