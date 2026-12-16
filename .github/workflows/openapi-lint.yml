@@ -1,0 +1,22 @@
+name: OpenAPI Lint
+
+# Keeps openapi.yaml honest: the brief requires the contract to be
+# validated in CI so it cannot rot out of sync with the implementation.
+
+on:
+  pull_request:
+    branches: ['develop']
+  push:
+    branches: ['develop']
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+      - run: npx --yes @redocly/cli lint openapi.yaml

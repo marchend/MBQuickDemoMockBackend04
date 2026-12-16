@@ -1,0 +1,134 @@
+openapi: 3.0.3
+info:
+  title: Acme Bank Quick Demo Mock Backend
+  version: "1.0.0"
+  description: >
+    Mock HTTP service backing the iOS client's Sign-In and Accounts
+    Overview screens. One hard-coded customer, no database, no identity
+    provider.
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/login:
+    post:
+      summary: Sign in the single demo customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Successful login
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: mock-token-cust-1002
+                  customerId:
+                    type: string
+                    example: cust-1002
+                  firstName:
+                    type: string
+                    example: Bankuser
+        "400":
+          description: Missing username or password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Incorrect username or password
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/home:
+    get:
+      summary: Everything the Landing screen shows
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Customer, accounts, and recent transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customer:
+                    $ref: "#/components/schemas/Customer"
+                  accounts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Account"
+                  recentTransactions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Transaction"
+        "401":
+          description: Missing, malformed, or unknown token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+    Customer:
+      type: object
+      properties:
+        customerId:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+        authProvider:
+          type: string
+          example: Okta
+    Account:
+      type: object
+      properties:
+        accountId:
+          type: string
+        nickname:
+          type: string
+        type:
+          type: string
+        balance:
+          type: number
+    Transaction:
+      type: object
+      properties:
+        transactionId:
+          type: string
+        accountId:
+          type: string
+        description:
+          type: string
+        amount:
+          type: number
+        postedDate:
+          type: string
+          description: Date-only, yyyy-MM-dd. Not a timestamp.
