@@ -1,27 +1,11 @@
 const request = require("supertest");
 const app = require("../src/app");
 const { loadSpec, validateDocument, describeDrift, schemaFor } = require("../scripts/openapi-validate");
+// One shared copy of the MBQDM04-15 drift list \u2014 tests/home.test.js asserts
+// against the same constant, so the two suites cannot disagree about it.
+const { KNOWN_HOME_DRIFT } = require("./known-home-drift");
 
 const spec = loadSpec();
-
-// The spec-vs-implementation divergence flagged in openapi.yaml's NOTE and
-// tracked by MBQDM04-15, pinned so it cannot grow or shrink unnoticed: this
-// repo's suite goes red the moment either side moves, which is the point.
-// Reconciling the two is a product call, NOT something this test decides.
-const KNOWN_HOME_DRIFT = [
-  "accounts[].availableBalance: missing required property",
-  "accounts[].currencyCode: missing required property",
-  "accounts[].maskedNumber: missing required property",
-  "accounts[].name: missing required property",
-  'accounts[].type: "chequing" is not one of [CHEQUING, SAVINGS, CREDIT, INVESTMENT]',
-  'accounts[].type: "creditCard" is not one of [CHEQUING, SAVINGS, CREDIT, INVESTMENT]',
-  'accounts[].type: "investment" is not one of [CHEQUING, SAVINGS, CREDIT, INVESTMENT]',
-  'accounts[].type: "savings" is not one of [CHEQUING, SAVINGS, CREDIT, INVESTMENT]',
-  'accounts[]: unexpected property "nickname" (not described by the schema)',
-  "customer.phoneNumber: missing required property",
-  'customer: unexpected property "phone" (not described by the schema)',
-  'recentTransactions[]: unexpected property "accountId" (not described by the schema)',
-];
 
 describe("openapi.yaml", () => {
   it("is a structurally valid OpenAPI 3.0 document", () => {
