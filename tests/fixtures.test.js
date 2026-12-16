@@ -1,5 +1,12 @@
-// fixtures.test.js — regression guard for the "single source of truth"
-// invariant: src/fixtures.js is the only place this demo data may live.
+// fixtures.test.js — spec snapshot of src/fixtures.js: pins the demo data
+// to §5.2 exactly (values, types, count and order all follow from the
+// full-row toEqual assertions below), so a typo'd balance or a swapped
+// description/amount turns this file red.
+//
+// Note on scope: this file guards the CONTENT of the fixtures module, not
+// that routes read from it. The "no inlined literals in routes" half of the
+// single-source-of-truth invariant is covered by tests/login.test.js and
+// tests/home.test.js, which assert these same values through the HTTP layer.
 const { CREDENTIALS, TOKEN, CUSTOMER, ACCOUNTS, RECENT_TRANSACTIONS } = require("../src/fixtures");
 
 describe("src/fixtures", () => {
@@ -24,39 +31,72 @@ describe("src/fixtures", () => {
     });
   });
 
-  it("exports exactly four accounts", () => {
-    expect(Array.isArray(ACCOUNTS)).toBe(true);
-    expect(ACCOUNTS).toHaveLength(4);
-    expect(ACCOUNTS.map((a) => a.accountId)).toEqual([
-      "acct-11",
-      "acct-12",
-      "acct-13",
-      "acct-14",
+  it("exports the four §5.2 accounts exactly, in order", () => {
+    expect(ACCOUNTS).toEqual([
+      {
+        accountId: "acct-11",
+        nickname: "Everyday Chequing",
+        type: "chequing",
+        balance: 2543.17,
+      },
+      {
+        accountId: "acct-12",
+        nickname: "Rainy Day Savings",
+        type: "savings",
+        balance: 9871.42,
+      },
+      {
+        accountId: "acct-13",
+        nickname: "Cashback Mastercard",
+        type: "creditCard",
+        balance: -412.63,
+      },
+      {
+        accountId: "acct-14",
+        nickname: "TFSA Investment",
+        type: "investment",
+        balance: 18230.9,
+      },
     ]);
   });
 
-  it("exports exactly five transactions in newest-first order", () => {
-    expect(Array.isArray(RECENT_TRANSACTIONS)).toBe(true);
-    expect(RECENT_TRANSACTIONS).toHaveLength(5);
-    expect(RECENT_TRANSACTIONS.map((t) => t.transactionId)).toEqual([
-      "txn-105",
-      "txn-104",
-      "txn-103",
-      "txn-102",
-      "txn-101",
+  it("exports the five §5.2 transactions exactly, newest-first", () => {
+    expect(RECENT_TRANSACTIONS).toEqual([
+      {
+        transactionId: "txn-105",
+        accountId: "acct-11",
+        description: "Grocery Mart",
+        amount: -84.21,
+        postedDate: "2024-05-18",
+      },
+      {
+        transactionId: "txn-104",
+        accountId: "acct-13",
+        description: "Streamflix Subscription",
+        amount: -15.99,
+        postedDate: "2024-05-17",
+      },
+      {
+        transactionId: "txn-103",
+        accountId: "acct-11",
+        description: "Payroll Deposit",
+        amount: 2100.0,
+        postedDate: "2024-05-15",
+      },
+      {
+        transactionId: "txn-102",
+        accountId: "acct-12",
+        description: "Interest Payment",
+        amount: 4.52,
+        postedDate: "2024-05-12",
+      },
+      {
+        transactionId: "txn-101",
+        accountId: "acct-11",
+        description: "Coffee House",
+        amount: -5.4,
+        postedDate: "2024-05-10",
+      },
     ]);
-  });
-
-  it("gives every account a numeric balance (money is never a string)", () => {
-    ACCOUNTS.forEach((account) => {
-      expect(typeof account.balance).toBe("number");
-    });
-  });
-
-  it("gives every transaction a numeric amount and a date-only postedDate", () => {
-    RECENT_TRANSACTIONS.forEach((txn) => {
-      expect(typeof txn.amount).toBe("number");
-      expect(txn.postedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    });
   });
 });
